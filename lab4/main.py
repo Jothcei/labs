@@ -1,3 +1,4 @@
+import random
 import aiohttp
 import asyncio
 import os
@@ -14,6 +15,42 @@ token = os.getenv("BOT_TOKEN")
 
 # Создание диспетчера
 dp = Dispatcher()
+
+# Категории и темы интересных фактов
+categories = {
+    "Космос": [
+        "Юпитер",
+        "Марс",
+        "Чёрная дыра",
+        "Солнце",
+        "Млечный Путь",
+        "Нейтронная звезда"
+    ],
+    "Животные": [
+        "Синий кит",
+        "Гепард",
+        "Осьминоги",
+        "Большая панда",
+        "Белый медведь",
+        "Косатка"
+    ],
+    "География": [
+        "Байкал",
+        "Эверест",
+        "Марианская впадина",
+        "Антарктида",
+        "Сахара",
+        "Тихий океан"
+    ],
+    "Наука": [
+        "Атом",
+        "ДНК",
+        "Фотосинтез",
+        "Гравитация",
+        "Электричество",
+        "Скорость света"
+    ]
+}
 
 # Главное меню бота
 keyboard = ReplyKeyboardMarkup(
@@ -88,19 +125,27 @@ async def get_fact(topic):
 
     return text.split("\n")[0]
 
-# Обработка запроса факта
+# Отправка случайного факта
 @dp.message(Command("fact"))
 @dp.message(F.text == "🎲 Случайный факт")
 async def send_fact(message: Message):
     try:
-        fact = await get_fact("Юпитер")
-        await message.answer(f"💡 Интересный факт\n\n{fact}")
+        category = random.choice(list(categories))
+        topic = random.choice(categories[category])
+
+        fact = await get_fact(topic)
+
+        await message.answer(
+            f"📚 Категория: {category}\n"
+            f"💡 Тема: {topic}\n\n"
+            f"{fact}"
+        )
 
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
         await message.answer(
             "Не удалось получить факт. Попробуйте позже."
         )
-
+        
 # Запуск бота
 async def main():
     if not token:
