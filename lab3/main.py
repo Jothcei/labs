@@ -40,8 +40,22 @@ def main() -> None:
     )
     menu.add_cascade(label="Размер окна", menu=size_menu)
 
-    # Справка
-    menu.add_command(label="Справка")
+    # Справка по использованию приложения
+    def show_help():
+        messagebox.showinfo(
+            "Справка",
+            "Таймер-секундомер\n\n"
+            "Секундомер отсчитывает время от нуля.\n"
+            "Таймер выполняет обратный отсчёт.\n\n"
+            "Старт — начать или продолжить отсчёт.\n"
+            "Пауза — приостановить отсчёт.\n"
+            "Сброс — обнулить время.\n\n"
+            "Допустимые значения таймера:\n"
+            "Часы — от 0 до 99.\n"
+            "Минуты и секунды — от 0 до 59."
+        )
+
+    menu.add_command(label="Справка", command=show_help)
 
     window.config(menu=menu)
 
@@ -135,9 +149,9 @@ def main() -> None:
 
     # Получение и проверка времени таймера
     def get_timer_duration():
-        hours = int(hours_entry.get())
-        minutes = int(minutes_entry.get())
-        seconds = int(seconds_entry.get())
+        hours = int(hours_entry.get() or "0")
+        minutes = int(minutes_entry.get() or "0")
+        seconds = int(seconds_entry.get() or "0")
 
         if minutes > 59 or seconds > 59:
             raise ValueError("Минуты и секунды должны быть от 0 до 59.")
