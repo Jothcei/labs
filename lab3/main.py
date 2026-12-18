@@ -188,7 +188,7 @@ def main() -> None:
         )
 
         update_id = window.after(100, update_time)
-            
+
     # Запуск секундомера или таймера
     def start():
         nonlocal running, start_time, timer_duration
@@ -282,3 +282,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    
