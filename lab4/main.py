@@ -1,3 +1,4 @@
+import aiohttp
 import asyncio
 import os
 
@@ -50,6 +51,55 @@ async def show_help(message: Message):
         "/help — справка\n\n"
         "Также можно использовать кнопки меню."
     )
+
+# Получение информации из Википедии
+async def get_fact(topic):
+    url = "https://ru.wikipedia.org/w/api.php"
+
+    params = {
+        "action": "query",
+        "format": "json",
+        "prop": "extracts",
+        "exintro": 1,
+        "explaintext": 1,
+        "redirects": 1,
+        "titles": topic
+    }
+
+    headers = {
+        "User-Agent": "JothceiFactsBot/1.0 (https://github.com/Jothcei/labs)"
+    }
+
+    timeout = aiohttp.ClientTimeout(total=10)
+
+    async with aiohttp.ClientSession(
+        headers=headers, timeout=timeout
+    ) as session:
+        async with session.get(url, params=params) as response:
+            response.raise_for_status()
+            data = await response.json()
+
+    pages = data["query"]["pages"]
+    page = next(iter(pages.values()))
+    text = page.get("extract", "").strip()
+
+    if not text:
+        raise ValueError("Информация не найдена.")
+
+    return text.split("\n")[0]
+
+# Обработка запроса факта
+@dp.message(Command("fact"))
+@dp.message(F.text == "🎲 Случайный факт")
+async def send_fact(message: Message):
+    try:
+        fact = await get_fact("Юпитер")
+        await message.answer(f"💡 Интересный факт\n\n{fact}")
+
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+        await message.answer(
+            "Не удалось получить факт. Попробуйте позже."
+        )
 
 # Запуск бота
 async def main():
