@@ -1,2 +1,4 @@
 __pycache__/
 .env
+lab4/settings.json
+lab4/settings.tmp

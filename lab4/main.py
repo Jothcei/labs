@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import random
 import aiohttp
 import asyncio
@@ -16,8 +18,41 @@ token = os.getenv("BOT_TOKEN")
 # Создание диспетчера
 dp = Dispatcher()
 
-# Настройки пользователей
-user_settings = {}
+# Путь к файлу настроек
+SETTINGS_FILE = Path(__file__).with_name("settings.json")
+
+
+# Загрузка настроек пользователей
+def load_settings():
+    try:
+        with open(SETTINGS_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if not isinstance(data, dict):
+            raise ValueError("Неверный формат настроек.")
+
+        return {
+            int(user_id): category
+            for user_id, category in data.items()
+            if category in list(categories) + ["Все категории"]
+        }
+
+    except FileNotFoundError:
+        return {}
+
+    except (OSError, ValueError) as error:
+        print("Ошибка загрузки настроек:", error)
+        return {}
+
+
+# Сохранение настроек пользователей
+def save_settings(settings):
+    temp_file = SETTINGS_FILE.with_suffix(".tmp")
+
+    with open(temp_file, "w", encoding="utf-8") as file:
+        json.dump(settings, file, ensure_ascii=False, indent=4)
+
+    temp_file.replace(SETTINGS_FILE)
 
 # Категории и темы интересных фактов
 categories = {
@@ -54,6 +89,8 @@ categories = {
         "Скорость света"
     ]
 }
+
+user_settings = load_settings()
 
 # Главное меню бота
 keyboard = ReplyKeyboardMarkup(
@@ -183,10 +220,19 @@ async def show_settings(message: Message):
         reply_markup=settings_keyboard
     )
 
-# Выбор категории фактов
+# Выбор и сохранение категории фактов
 @dp.message(F.text.in_(list(categories) + ["Все категории"]))
 async def select_category(message: Message):
     user_id = message.from_user.id
+
+    new_settings = user_settings.copy()
+    new_settings[user_id] = message.text
+
+    try:
+        save_settings(new_settings)
+    except OSError:
+        await message.answer("Не удалось сохранить настройки.")
+        return
 
     user_settings[user_id] = message.text
 
