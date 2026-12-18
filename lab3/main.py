@@ -1,5 +1,7 @@
 import tkinter as tk
 import time
+from tkinter import messagebox
+import math
 
 def main() -> None:
     window = tk.Tk()
@@ -92,6 +94,18 @@ def main() -> None:
     seconds_entry.grid(row=1, column=2, padx=20, pady=5)
     seconds_entry.insert(0, "30")
 
+        # Проверка ввода времени
+    def validate_input(value):
+        return value == "" or (value.isdecimal() and len(value) <= 2)
+
+    validation = window.register(validate_input)
+
+    for entry in (hours_entry, minutes_entry, seconds_entry):
+        entry.config(
+            validate="key",
+            validatecommand=(validation, "%P")
+        )
+
     # Область для кнопок
     buttons_frame = tk.Frame(content)
     buttons_frame.pack(pady=10)
@@ -116,13 +130,41 @@ def main() -> None:
     start_time = 0.0
     elapsed_time = 0.0
     update_id = None
+    timer_duration = 0
 
+
+    # Получение и проверка времени таймера
+    def get_timer_duration():
+        hours = int(hours_entry.get())
+        minutes = int(minutes_entry.get())
+        seconds = int(seconds_entry.get())
+
+        if minutes > 59 or seconds > 59:
+            raise ValueError("Минуты и секунды должны быть от 0 до 59.")
+
+        if hours == 0 and minutes == 0 and seconds == 0:
+            raise ValueError("Укажите время больше нуля.")
+
+        return hours * 3600 + minutes * 60 + seconds
+
+    
     # Обновление времени на экране
     def update_time():
         nonlocal update_id
 
-        current = elapsed_time + time.monotonic() - start_time
-        seconds = int(current)
+        current = elapsed_time + (time.monotonic() - start_time)
+
+        if mode == "stopwatch":
+            seconds = int(current)
+        else:
+            remaining = timer_duration - current
+
+            if remaining <= 0:
+                reset()
+                messagebox.showinfo("Таймер", "Время вышло!")
+                return
+
+            seconds = math.ceil(remaining)
 
         hours = seconds // 3600
         minutes = (seconds % 3600) // 60
@@ -133,15 +175,27 @@ def main() -> None:
         )
 
         update_id = window.after(100, update_time)
-
-    # Запуск секундомера
+            
+    # Запуск секундомера или таймера
     def start():
-        nonlocal running, start_time
+        nonlocal running, start_time, timer_duration
 
-        if not running:
-            running = True
-            start_time = time.monotonic()
-            update_time()
+        if running:
+            return
+
+        if mode == "timer" and timer_duration == 0:
+            try:
+                timer_duration = get_timer_duration()
+            except ValueError as error:
+                messagebox.showerror("Ошибка", str(error))
+                return
+
+            for entry in (hours_entry, minutes_entry, seconds_entry):
+                entry.config(state="disabled")
+
+        running = True
+        start_time = time.monotonic()
+        update_time()
 
     # Приостановка секундомера
     def pause():
@@ -152,13 +206,18 @@ def main() -> None:
             elapsed_time += time.monotonic() - start_time
             window.after_cancel(update_id)
 
-    # Сброс секундомера
+    # Сброс времени
     def reset():
-        nonlocal elapsed_time
+        nonlocal elapsed_time, timer_duration
 
         pause()
         elapsed_time = 0.0
+        timer_duration = 0
+
         time_label.config(text="00:00:00")
+
+        for entry in (hours_entry, minutes_entry, seconds_entry):
+            entry.config(state="normal")
 
     # Подключение функций к кнопкам
     start_button.config(command=start)
@@ -177,7 +236,7 @@ def main() -> None:
         if mode == "timer":
             mode_label.config(text="Таймер")
             input_frame.pack(before=time_label)
-            start_button.config(state="disabled")
+            start_button.config(state="normal")
         else:
             mode_label.config(text="Секундомер")
             input_frame.pack_forget()
