@@ -16,6 +16,9 @@ token = os.getenv("BOT_TOKEN")
 # Создание диспетчера
 dp = Dispatcher()
 
+# Настройки пользователей
+user_settings = {}
+
 # Категории и темы интересных фактов
 categories = {
     "Космос": [
@@ -60,6 +63,22 @@ keyboard = ReplyKeyboardMarkup(
             KeyboardButton(text="⚙️ Настройки"),
             KeyboardButton(text="ℹ️ Справка")
         ]
+    ],
+    resize_keyboard=True
+)
+
+# Клавиатура выбора категории
+settings_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [
+            KeyboardButton(text="Космос"),
+            KeyboardButton(text="Животные")
+        ],
+        [
+            KeyboardButton(text="География"),
+            KeyboardButton(text="Наука")
+        ],
+        [KeyboardButton(text="Все категории")]
     ],
     resize_keyboard=True
 )
@@ -130,7 +149,12 @@ async def get_fact(topic):
 @dp.message(F.text == "🎲 Случайный факт")
 async def send_fact(message: Message):
     try:
-        category = random.choice(list(categories))
+        user_id = message.from_user.id
+        category = user_settings.get(user_id, "Все категории")
+
+        if category == "Все категории":
+            category = random.choice(list(categories))
+        
         topic = random.choice(categories[category])
 
         fact = await get_fact(topic)
@@ -145,7 +169,32 @@ async def send_fact(message: Message):
         await message.answer(
             "Не удалось получить факт. Попробуйте позже."
         )
-        
+
+# Открытие настроек
+@dp.message(Command("settings"))
+@dp.message(F.text == "⚙️ Настройки")
+async def show_settings(message: Message):
+    user_id = message.from_user.id
+    category = user_settings.get(user_id, "Все категории")
+
+    await message.answer(
+        f"⚙️ Текущая категория: {category}\n\n"
+        "Выберите интересующую категорию:",
+        reply_markup=settings_keyboard
+    )
+
+# Выбор категории фактов
+@dp.message(F.text.in_(list(categories) + ["Все категории"]))
+async def select_category(message: Message):
+    user_id = message.from_user.id
+
+    user_settings[user_id] = message.text
+
+    await message.answer(
+        f"✅ Выбрана категория: {message.text}",
+        reply_markup=keyboard
+    )
+
 # Запуск бота
 async def main():
     if not token:
