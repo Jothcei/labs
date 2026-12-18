@@ -183,7 +183,12 @@ async def get_fact(topic):
     if not text:
         raise ValueError("Информация не найдена.")
 
-    return text.split("\n")[0]
+    fact = text.split("\n")[0]
+
+    if len(fact) > 3500:
+        fact = fact[:3500] + "..."
+
+    return fact
 
 # Отправка случайного факта
 @dp.message(Command("fact"))
@@ -267,4 +272,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-    
