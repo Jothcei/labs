@@ -172,7 +172,11 @@ async def get_fact(topic):
             response.raise_for_status()
             data = await response.json()
 
-    pages = data["query"]["pages"]
+    pages = data.get("query", {}).get("pages")
+
+    if not pages:
+        raise ValueError("Не удалось получить данные из Википедии.")
+    
     page = next(iter(pages.values()))
     text = page.get("extract", "").strip()
 
@@ -238,6 +242,15 @@ async def select_category(message: Message):
 
     await message.answer(
         f"✅ Выбрана категория: {message.text}",
+        reply_markup=keyboard
+    )
+
+# Обработка неизвестных сообщений
+@dp.message()
+async def unknown_message(message: Message):
+    await message.answer(
+        "Я не понимаю эту команду.\n"
+        "Используйте кнопки меню или команду /help.",
         reply_markup=keyboard
     )
 
