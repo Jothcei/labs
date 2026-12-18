@@ -1,13 +1,13 @@
-import json
-from pathlib import Path
-import random
-import aiohttp
 import asyncio
+import json
 import os
+import random
+from pathlib import Path
 
+import aiohttp
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 from dotenv import load_dotenv
 
 
@@ -176,7 +176,7 @@ async def get_fact(topic):
 
     if not pages:
         raise ValueError("Не удалось получить данные из Википедии.")
-    
+
     page = next(iter(pages.values()))
     text = page.get("extract", "").strip()
 
@@ -195,7 +195,7 @@ async def send_fact(message: Message):
 
         if category == "Все категории":
             category = random.choice(list(categories))
-        
+
         topic = random.choice(categories[category])
 
         fact = await get_fact(topic)
@@ -267,3 +267,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+    
