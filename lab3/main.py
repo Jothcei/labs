@@ -1,7 +1,8 @@
-import tkinter as tk
-import time
-from tkinter import messagebox
 import math
+import time
+import tkinter as tk
+from tkinter import messagebox
+
 
 def main() -> None:
     window = tk.Tk()
@@ -108,7 +109,7 @@ def main() -> None:
     seconds_entry.grid(row=1, column=2, padx=20, pady=5)
     seconds_entry.insert(0, "30")
 
-        # Проверка ввода времени
+    # Проверка ввода времени
     def validate_input(value):
         return value == "" or (value.isdecimal() and len(value) <= 2)
 
@@ -146,7 +147,6 @@ def main() -> None:
     update_id = None
     timer_duration = 0
 
-
     # Получение и проверка времени таймера
     def get_timer_duration():
         hours = int(hours_entry.get() or "0")
@@ -161,7 +161,6 @@ def main() -> None:
 
         return hours * 3600 + minutes * 60 + seconds
 
-    
     # Обновление времени на экране
     def update_time():
         nonlocal update_id
@@ -244,17 +243,18 @@ def main() -> None:
     def switch_mode(new_mode):
         nonlocal mode
 
+        if new_mode == mode:
+            return
+
         reset()
         mode = new_mode
 
         if mode == "timer":
             mode_label.config(text="Таймер")
             input_frame.pack(before=time_label)
-            start_button.config(state="normal")
         else:
             mode_label.config(text="Секундомер")
             input_frame.pack_forget()
-            start_button.config(state="normal")
 
     # Масштабирование интерфейса при изменении размера окна
     def resize_interface(event):
